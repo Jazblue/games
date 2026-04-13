@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frank vs Jason Grid Battle</title>
+  <style>
+    :root {
+      --bg: #030712;
+      --panel: rgba(15, 23, 42, 0.78);
+      --panel-2: rgba(30, 41, 59, 0.9);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --line: rgba(148, 163, 184, 0.2);
+      --accent: #60a5fa;
+      --accent2: #22d3ee;
+      --win: #22c55e;
+      --shadow: 0 24px 70px rgba(0,0,0,0.4);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, Segoe UI, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 10%, rgba(59,130,246,0.35), transparent 28%),
+        radial-gradient(circle at 90% 20%, rgba(34,211,238,0.25), transparent 24%),
+        radial-gradient(circle at 50% 100%, rgba(251,113,133,0.14), transparent 30%),
+        linear-gradient(180deg, #0b1120 0%, #030712 100%);
+      padding: 24px;
+    }
+    .wrap { max-width: 1260px; margin: 0 auto; display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 20px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(14px); padding: 24px; }
+    .eyebrow { color: var(--accent2); text-transform: uppercase; letter-spacing: .12em; font-size: 12px; font-weight: 800; margin-bottom: 10px; }
+    h1,h2,h3,p { margin: 0; }
+    .title { font-size: clamp(34px, 5vw, 52px); line-height: 1; margin-bottom: 10px; }
+    .sub { color: var(--muted); line-height: 1.6; margin-bottom: 18px; max-width: 760px; }
+    .topbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0 18px; }
+    select, button { border: 1px solid var(--line); background: rgba(15,23,42,0.85); color: var(--text); padding: 12px 14px; border-radius: 14px; font-size: 15px; font-weight: 700; }
+    button { cursor: pointer; background: linear-gradient(135deg, #2563eb, #06b6d4); border: 0; }
+    button.secondary { background: linear-gradient(135deg, #374151, #475569); }
+    .status { margin: 0 0 10px; font-size: 18px; font-weight: 800; }
+    .goal { color: var(--accent2); font-size: 14px; font-weight: 700; margin-bottom: 16px; }
+    .board-wrap { background: rgba(15,23,42,0.55); border: 1px solid var(--line); border-radius: 22px; padding: 14px; }
+    .board { display: grid; gap: 8px; }
+    .cell { aspect-ratio: 1; min-height: 58px; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(30,41,59,0.9), rgba(15,23,42,0.95)); color: var(--text); font-size: clamp(20px, 3vw, 44px); font-weight: 900; transition: transform .12s ease, box-shadow .12s ease, background .12s ease; }
+    .cell:hover:not(:disabled) { transform: translateY(-2px) scale(1.01); box-shadow: 0 10px 24px rgba(0,0,0,0.28); background: linear-gradient(180deg, rgba(51,65,85,0.95), rgba(15,23,42,1)); }
+    .cell:focus-visible { outline: 3px solid rgba(96,165,250,0.9); outline-offset: 2px; box-shadow: 0 0 0 6px rgba(96,165,250,0.16); }
+    .cell.x { color: #7dd3fc; }
+    .cell.o { color: #fda4af; }
+    .cell.winning { background: linear-gradient(180deg, rgba(34,197,94,0.35), rgba(21,128,61,0.25)); border-color: rgba(34,197,94,0.65); box-shadow: 0 0 0 1px rgba(34,197,94,0.35) inset; }
+    .meta { display: grid; gap: 16px; }
+    .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+    .label { color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: 12px; margin-bottom: 10px; font-weight: 700; }
+    .big { font-size: 28px; font-weight: 900; }
+    .list { display: grid; gap: 10px; color: var(--muted); line-height: 1.5; }
+    .pill { display: inline-flex; align-items: center; padding: 8px 12px; border-radius: 999px; background: rgba(96,165,250,0.12); border: 1px solid rgba(96,165,250,0.22); color: #dbeafe; font-size: 13px; margin-right: 8px; margin-bottom: 8px; }
+    @media (max-width: 920px) { .wrap { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="panel">
+      <div class="eyebrow">Frank x Jason x Frank 2</div>
+      <h1 class="title">Grid Battle</h1>
+      <p class="sub">Now scaled up. Bigger boards need bigger wins, and Frank plays much sharper on the larger grids.</p>
+
+      <div class="topbar">
+        <select id="sizeSelect" aria-label="Choose board size">
+          <option value="3">3 x 3</option>
+          <option value="4">4 x 4</option>
+          <option value="5" selected>5 x 5</option>
+          <option value="6">6 x 6</option>
+          <option value="7">7 x 7</option>
+        </select>
+        <button id="newGame">New game</button>
+        <button id="toggleAi" class="secondary">AI: Brutal</button>
+        <button id="toggleAudio" class="secondary">Audio: On</button>
+      </div>
+
+      <p id="status" class="status" aria-live="polite">Your turn. Pick a square.</p>
+      <p id="goal" class="goal">Goal: 5 in a row.</p>
+
+      <div class="board-wrap">
+        <div id="board" class="board" role="grid" aria-label="Game board"></div>
+      </div>
+    </section>
+
+    <aside class="panel meta">
+      <div class="cards">
+        <div class="card"><div class="label">You</div><div class="big" id="score">0</div></div>
+        <div class="card"><div class="label">Frank</div><div class="big" id="frankScore">0</div></div>
+        <div class="card"><div class="label">Draws</div><div class="big" id="drawScore">0</div></div>
+        <div class="card"><div class="label">Board</div><div class="big" id="boardLabel">5 x 5</div></div>
+      </div>
+
+      <div class="card">
+        <div class="label">Current mode</div>
+        <p id="modeText">Brutal mode looks for wins, blocks, and stronger positional moves.</p>
+      </div>
+
+      <div class="card">
+        <div class="label">Frank 2 suggestions</div>
+        <div id="ideas" class="list"></div>
+      </div>
+
+      <div class="card">
+        <div class="label">Design notes</div>
+        <div>
+          <span class="pill">Up to 7 x 7</span>
+          <span class="pill">Bigger win conditions</span>
+          <span class="pill">Sharper AI heuristics</span>
+          <span class="pill">Persistent score</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+    const goalEl = document.getElementById('goal');
+    const sizeSelect = document.getElementById('sizeSelect');
+    const newGameBtn = document.getElementById('newGame');
+    const toggleAiBtn = document.getElementById('toggleAi');
+    const toggleAudioBtn = document.getElementById('toggleAudio');
+    const scoreEl = document.getElementById('score');
+    const frankScoreEl = document.getElementById('frankScore');
+    const drawScoreEl = document.getElementById('drawScore');
+    const boardLabelEl = document.getElementById('boardLabel');
+    const modeTextEl = document.getElementById('modeText');
+    const ideasEl = document.getElementById('ideas');
+
+    let size = 5;
+    let board = [];
+    let gameOver = false;
+    let isAiThinking = false;
+    let brutalMode = true;
+    let aiTimer = null;
+    let winningLine = [];
+    let startingMark = 'X';
+    let audioEnabled = localStorage.getItem('grid-battle-audio') !== 'off';
+    let audioContext = null;
+    let musicTimer = null;
+
+    const saved = JSON.parse(localStorage.getItem('grid-battle-score') || 'null');
+    const score = saved && typeof saved === 'object'
+      ? { x: saved.x || 0, o: saved.o || 0, draw: saved.draw || 0 }
+      : { x: 0, o: 0, draw: 0 };
+
+    const ideas = [
+      'Add a manual who-goes-first toggle.',
+      'Track streaks and last winner.',
+      'Add a heatmap for Frank’s preferred zones.',
+      'Introduce an impossible mode later with deeper lookahead.'
+    ];
+
+    function winLengthFor(size) {
+      if (size <= 3) return 3;
+      if (size === 4) return 4;
+      if (size === 5) return 5;
+      return 5;
+    }
+
+    function winLength() {
+      return winLengthFor(size);
+    }
+
+    function updateIdeas() {
+      ideasEl.innerHTML = '';
+      ideas.forEach(text => {
+        const div = document.createElement('div');
+        div.textContent = '• ' + text;
+        ideasEl.appendChild(div);
+      });
+    }
+
+    function ensureAudio() {
+      if (!audioEnabled) return null;
+      if (!audioContext) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        audioContext = new Ctx();
+      }
+      if (audioContext.state === 'suspended') audioContext.resume();
+      return audioContext;
+    }
+
+    function tone(freq = 440, duration = 0.12, type = 'sine', volume = 0.03, delay = 0) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(volume, ctx.currentTime + delay + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + duration + 0.02);
+    }
+
+    function playMoveSound(mark) {
+      if (mark === 'X') {
+        tone(520, 0.08, 'triangle', 0.025);
+      } else {
+        tone(240, 0.11, 'sine', 0.03);
+      }
+    }
+
+    function playResultSound(result) {
+      if (result === 'X') {
+        tone(523, 0.12, 'triangle', 0.035, 0);
+        tone(659, 0.14, 'triangle', 0.035, 0.08);
+        tone(784, 0.18, 'triangle', 0.035, 0.16);
+      } else if (result === 'O') {
+        tone(260, 0.14, 'sawtooth', 0.03, 0);
+        tone(220, 0.18, 'sawtooth', 0.03, 0.1);
+      } else {
+        tone(420, 0.08, 'sine', 0.025, 0);
+        tone(420, 0.08, 'sine', 0.02, 0.12);
+      }
+    }
+
+    function scheduleMusic() {
+      if (!audioEnabled) return;
+      if (musicTimer) clearTimeout(musicTimer);
+      const pattern = [196, 246.94, 293.66, 246.94];
+      pattern.forEach((freq, i) => tone(freq, 0.22, 'sine', 0.012, i * 0.32));
+      musicTimer = setTimeout(scheduleMusic, 2200);
+    }
+
+    function syncAudioButton() {
+      toggleAudioBtn.textContent = `Audio: ${audioEnabled ? 'On' : 'Off'}`;
+      toggleAudioBtn.setAttribute('aria-pressed', audioEnabled ? 'true' : 'false');
+      localStorage.setItem('grid-battle-audio', audioEnabled ? 'on' : 'off');
+    }
+
+    function startMusicIfReady() {
+      if (!audioEnabled || musicTimer) return;
+      const ctx = ensureAudio();
+      if (!ctx || ctx.state !== 'running') return;
+      scheduleMusic();
+    }
+
+    function updateScores() {
+      scoreEl.textContent = score.x;
+      frankScoreEl.textContent = score.o;
+      drawScoreEl.textContent = score.draw;
+      localStorage.setItem('grid-battle-score', JSON.stringify(score));
+    }
+
+    function emptyBoard() {
+      board = Array(size * size).fill('');
+      winningLine = [];
+      gameOver = false;
+      isAiThinking = false;
+      if (aiTimer) {
+        clearTimeout(aiTimer);
+        aiTimer = null;
+      }
+      const need = winLength();
+      statusEl.textContent = startingMark === 'X'
+        ? `Your turn. Get ${need} in a row.`
+        : `Frank opens this round. Goal: ${need} in a row.`;
+      goalEl.textContent = `Goal: ${need} in a row.`;
+      boardLabelEl.textContent = `${size} x ${size}`;
+    }
+
+    function renderBoard() {
+      boardEl.innerHTML = '';
+      boardEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+      board.forEach((value, index) => {
+        const row = Math.floor(index / size) + 1;
+        const col = (index % size) + 1;
+        const btn = document.createElement('button');
+        btn.className = 'cell';
+        if (value === 'X') btn.classList.add('x');
+        if (value === 'O') btn.classList.add('o');
+        if (winningLine.includes(index)) btn.classList.add('winning');
+        btn.textContent = value;
+        btn.disabled = !!value || gameOver || isAiThinking;
+        btn.setAttribute('aria-label', value ? `Row ${row} column ${col}, ${value}` : `Row ${row} column ${col}, empty`);
+        btn.addEventListener('click', () => playerMove(index));
+        boardEl.appendChild(btn);
+      });
+    }
+
+    function linesForBoard() {
+      const lines = [];
+      const need = winLength();
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c <= size - need; c++) {
+          lines.push(Array.from({ length: need }, (_, i) => r * size + c + i));
+        }
+      }
+      for (let c = 0; c < size; c++) {
+        for (let r = 0; r <= size - need; r++) {
+          lines.push(Array.from({ length: need }, (_, i) => (r + i) * size + c));
+        }
+      }
+      for (let r = 0; r <= size - need; r++) {
+        for (let c = 0; c <= size - need; c++) {
+          lines.push(Array.from({ length: need }, (_, i) => (r + i) * size + (c + i)));
+        }
+      }
+      for (let r = 0; r <= size - need; r++) {
+        for (let c = need - 1; c < size; c++) {
+          lines.push(Array.from({ length: need }, (_, i) => (r + i) * size + (c - i)));
+        }
+      }
+      return lines;
+    }
+
+    function checkWinner(mark) {
+      return linesForBoard().find(line => line.every(i => board[i] === mark)) || null;
+    }
+
+    function availableMoves() {
+      return board.map((v, i) => v === '' ? i : null).filter(v => v !== null);
+    }
+
+    function finish(result, line = []) {
+      gameOver = true;
+      isAiThinking = false;
+      winningLine = line;
+      if (aiTimer) {
+        clearTimeout(aiTimer);
+        aiTimer = null;
+      }
+      if (result === 'X') {
+        score.x += 1;
+        statusEl.textContent = 'You win. Very nice.';
+      } else if (result === 'O') {
+        score.o += 1;
+        statusEl.textContent = 'Frank takes the round.';
+      } else {
+        score.draw += 1;
+        statusEl.textContent = 'Draw. Solid battle.';
+      }
+      playResultSound(result);
+      updateScores();
+      renderBoard();
+    }
+
+    function evaluateLine(line, mark) {
+      const enemy = mark === 'O' ? 'X' : 'O';
+      let mine = 0, theirs = 0, empties = 0;
+      for (const idx of line) {
+        if (board[idx] === mark) mine++;
+        else if (board[idx] === enemy) theirs++;
+        else empties++;
+      }
+      if (mine && theirs) return -1;
+      if (mine === 0 && theirs === 0) return 1;
+      if (mine > 0) return Math.pow(12, mine) + empties;
+      if (theirs > 0) return Math.pow(10, theirs) + empties;
+      return 0;
+    }
+
+    function scoreMove(move, mark) {
+      const enemy = mark === 'O' ? 'X' : 'O';
+      board[move] = mark;
+      if (checkWinner(mark)) {
+        board[move] = '';
+        return 1e9;
+      }
+      let score = 0;
+      const lines = linesForBoard().filter(line => line.includes(move));
+      for (const line of lines) {
+        score += evaluateLine(line, mark);
+      }
+      board[move] = enemy;
+      if (checkWinner(enemy)) score += 5e8;
+      board[move] = '';
+
+      const row = Math.floor(move / size);
+      const col = move % size;
+      const center = (size - 1) / 2;
+      const dist = Math.abs(row - center) + Math.abs(col - center);
+      score += Math.max(0, 20 - dist * 3);
+
+      const neighbors = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const nr = row + dr, nc = col + dc;
+          if (nr >= 0 && nr < size && nc >= 0 && nc < size) neighbors.push(board[nr * size + nc]);
+        }
+      }
+      score += neighbors.filter(v => v === mark).length * 14;
+      score += neighbors.filter(v => v === enemy).length * 9;
+      return score;
+    }
+
+    function bestMove(mark) {
+      const free = availableMoves();
+      let best = null;
+      let bestScore = -Infinity;
+      for (const move of free) {
+        const s = scoreMove(move, mark);
+        if (s > bestScore) {
+          bestScore = s;
+          best = move;
+        }
+      }
+      return best;
+    }
+
+    function aiMove() {
+      if (gameOver) return;
+      const free = availableMoves();
+      let move;
+      if (brutalMode) {
+        move = bestMove('O');
+      } else {
+        move = free[Math.floor(Math.random() * free.length)];
+      }
+      board[move] = 'O';
+      playMoveSound('O');
+      isAiThinking = false;
+      aiTimer = null;
+      const win = checkWinner('O');
+      if (win) return finish('O', win);
+      if (!availableMoves().length) return finish('draw');
+      statusEl.textContent = `Your turn. Get ${winLength()} in a row.`;
+      renderBoard();
+    }
+
+    function playerMove(index) {
+      if (board[index] || gameOver || isAiThinking) return;
+      startMusicIfReady();
+      board[index] = 'X';
+      playMoveSound('X');
+      const win = checkWinner('X');
+      if (win) return finish('X', win);
+      if (!availableMoves().length) return finish('draw');
+      isAiThinking = true;
+      statusEl.textContent = 'Frank is thinking hard...';
+      renderBoard();
+      aiTimer = setTimeout(aiMove, 220);
+    }
+
+    function newGame() {
+      size = Number(sizeSelect.value);
+      emptyBoard();
+      renderBoard();
+      if (startingMark === 'O') {
+        isAiThinking = true;
+        statusEl.textContent = 'Frank opens this round...';
+        renderBoard();
+        aiTimer = setTimeout(aiMove, 220);
+      }
+      startingMark = startingMark === 'X' ? 'O' : 'X';
+    }
+
+    sizeSelect.addEventListener('change', newGame);
+    newGameBtn.addEventListener('click', newGame);
+    toggleAiBtn.addEventListener('click', () => {
+      brutalMode = !brutalMode;
+      toggleAiBtn.textContent = `AI: ${brutalMode ? 'Brutal' : 'Easy'}`;
+      toggleAiBtn.setAttribute('aria-pressed', brutalMode ? 'true' : 'false');
+      modeTextEl.textContent = brutalMode
+        ? 'Brutal mode looks for wins, blocks, and stronger positional moves.'
+        : 'Easy mode makes looser random moves.';
+    });
+
+    toggleAudioBtn.addEventListener('click', () => {
+      audioEnabled = !audioEnabled;
+      if (!audioEnabled && musicTimer) {
+        clearTimeout(musicTimer);
+        musicTimer = null;
+      }
+      if (audioEnabled) {
+        startMusicIfReady();
+      }
+      syncAudioButton();
+    });
+
+    updateIdeas();
+    updateScores();
+    syncAudioButton();
+    toggleAiBtn.setAttribute('aria-pressed', brutalMode ? 'true' : 'false');
+    newGame();
+  </script>
+</body>
+</html>
